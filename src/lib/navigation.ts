@@ -9,7 +9,7 @@ export interface NavViewer {
   roles?: { role: { name: string } }[]
 }
 
-function isSuperAdmin(viewer: NavViewer): boolean {
+export function isSuperAdmin(viewer: NavViewer): boolean {
   return viewer.roles?.some((r) => r.role.name === SUPER_ADMIN_ROLE) ?? false
 }
 

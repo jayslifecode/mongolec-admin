@@ -39,7 +39,10 @@ export const sidebarData: SidebarData = {
     {
       title: "Overview",
       audience: "everyone",
-      items: [{ title: "Dashboard", url: "/", icon: LayoutDashboard }],
+      items: [
+        { title: "Dashboard", url: "/", icon: LayoutDashboard },
+        { title: "Email", url: "/email", icon: Mail },
+      ],
     },
     {
       title: "Rally for Rangers",
