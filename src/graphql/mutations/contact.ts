@@ -12,3 +12,24 @@ export const UPDATE_CONTACT_MESSAGE_STATUS = gql`
     }
   }
 `
+
+export const REPLY_TO_CONTACT_MESSAGE = gql`
+  mutation ReplyToContactMessage($id: ID!, $subject: String!, $body: String!) {
+    replyToContactMessage(id: $id, subject: $subject, body: $body) {
+      id
+      status
+      updatedAt
+      replies {
+        id
+        subject
+        body
+        createdAt
+        sentBy {
+          id
+          firstName
+          lastName
+        }
+      }
+    }
+  }
+`

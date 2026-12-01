@@ -17,10 +17,11 @@ import { toast } from 'sonner'
 import { GET_CONTACT_MESSAGE } from '@/graphql/queries/contact'
 import { UPDATE_CONTACT_MESSAGE_STATUS } from '@/graphql/mutations/contact'
 import { contactMessageStatusConfig } from '@/features/contact/types'
+import { ReplyPanel } from '@/features/contact/components/reply-panel'
 import { PageHeader, FormSection, DetailField, EmptyState, StatusBadge } from '@/components/admin'
 
 interface GetContactMessageData {
-  contactMessage: any
+  getContactMessage: any
 }
 
 const formatDate = (dateString?: string) => {
@@ -56,7 +57,7 @@ export default function ContactMessageDetailPage() {
     )
   }
 
-  if (error || !data?.contactMessage) {
+  if (error || !data?.getContactMessage) {
     return (
       <div className="space-y-6">
         <PageHeader title="Message" backHref="/contact" />
@@ -68,7 +69,7 @@ export default function ContactMessageDetailPage() {
     )
   }
 
-  const message = data.contactMessage
+  const message = data.getContactMessage
   const statusConf = contactMessageStatusConfig[message.status as keyof typeof contactMessageStatusConfig]
 
   const handleStatusChange = (newStatus: string) => {
@@ -116,6 +117,13 @@ export default function ContactMessageDetailPage() {
               {message.message}
             </p>
           </FormSection>
+
+          <ReplyPanel
+            messageId={messageId}
+            messageSubject={message.subject}
+            senderEmail={message.email}
+            replies={message.replies ?? []}
+          />
         </div>
 
         <div className="space-y-5">

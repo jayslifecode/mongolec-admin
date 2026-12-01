@@ -37,6 +37,17 @@ export const GET_CONTACT_MESSAGE = gql`
       status
       createdAt
       updatedAt
+      replies {
+        id
+        subject
+        body
+        createdAt
+        sentBy {
+          id
+          firstName
+          lastName
+        }
+      }
     }
   }
 `

@@ -22,7 +22,7 @@ describe('sidebar sections', () => {
     expect(urlsOf(groups)).toEqual(
       expect.arrayContaining([
         '/', '/rallies', '/applications', '/participant-profiles', '/ranger-profiles', '/team',
-        '/stories', '/nominations', '/contact', '/newsletter', '/rangers', '/merch', '/merch/orders',
+        '/email', '/stories', '/nominations', '/contact', '/newsletter', '/rangers', '/merch', '/merch/orders',
         '/merch/categories', '/merch/discounts', '/news', '/users', '/tenants',
       ])
     )
