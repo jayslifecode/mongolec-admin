@@ -14,12 +14,26 @@ import {
   RejectButton,
 } from '@/features/nominations/components/nomination-actions'
 import { nominationStatusConfig } from '@/features/nominations/types'
+import { safeHttpUrl } from '@/features/applications/lib/format-response'
+import { formatParkNames } from '@/features/nominations/lib/park-names'
 import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/admin'
+
+/** Public-form input: only http(s) URLs become links, so a javascript: URL is shown as plain text. */
+function WebsiteLink({ url }: { url: string }) {
+  const href = safeHttpUrl(url)
+  if (!href) return <span className="break-all">{url}</span>
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 flex items-center gap-1.5">
+      <Globe className="h-3.5 w-3.5" />
+      {url}
+    </a>
+  )
+}
 
 interface NominationDetail {
   id: string
   country: string
-  parkNames: string[]
+  parkNames: unknown
   parkWebsites?: string[]
   parkContactFirstName: string
   parkContactLastName: string
@@ -102,7 +116,7 @@ export default function NominationDetailPage() {
     )
   }
 
-  const parkName = Array.isArray(nomination.parkNames) ? nomination.parkNames[0] : str(nomination.parkNames) ?? ''
+  const parkName = formatParkNames(nomination.parkNames)
   const statusConf = nominationStatusConfig[nomination.status as keyof typeof nominationStatusConfig]
 
   return (
@@ -142,10 +156,7 @@ export default function NominationDetailPage() {
                 <DetailField
                   label="Website"
                   value={
-                    <a href={nomination.parkWebsites[0]} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 flex items-center gap-1.5">
-                      <Globe className="h-3.5 w-3.5" />
-                      {nomination.parkWebsites[0]}
-                    </a>
+                    <WebsiteLink url={nomination.parkWebsites[0]} />
                   }
                 />
               )}
@@ -199,10 +210,7 @@ export default function NominationDetailPage() {
                   <DetailField
                     label="Website"
                     value={
-                      <a href={nomination.partnerWebsite} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 flex items-center gap-1.5">
-                        <Globe className="h-3.5 w-3.5" />
-                        {nomination.partnerWebsite}
-                      </a>
+                      <WebsiteLink url={nomination.partnerWebsite} />
                     }
                   />
                 )}

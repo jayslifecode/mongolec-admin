@@ -19,7 +19,7 @@ export interface ParkPartnership {
   updatedAt: string
 }
 
-export type PartnershipStatus = 'PROPOSED' | 'ACTIVE' | 'INACTIVE' | 'HISTORICAL'
+export type PartnershipStatus = 'PROPOSED' | 'ACTIVE' | 'INACTIVE' | 'COMPLETED'
 
 export const partnershipStatusConfig: Record<
   PartnershipStatus,
@@ -28,5 +28,5 @@ export const partnershipStatusConfig: Record<
   PROPOSED: { label: 'Proposed', tone: 'warning' },
   ACTIVE: { label: 'Active', tone: 'success' },
   INACTIVE: { label: 'Inactive', tone: 'neutral' },
-  HISTORICAL: { label: 'Historical', tone: 'neutral' },
+  COMPLETED: { label: 'Completed', tone: 'neutral' },
 }

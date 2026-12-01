@@ -1,10 +1,10 @@
-import { serverGraphQL } from '@/lib/server-graphql'
-import type { NewsArticle, NewsFilters, PaginatedResponse, NewsStats } from '../types'
+import { gql } from '@apollo/client'
+import type { NewsArticle, PaginatedResponse, NewsStats } from '../types'
 
 /** The API has no total count, so the list fetches up to this many articles and pages them here. */
-const ARTICLE_FETCH_LIMIT = 1000
+export const ARTICLE_FETCH_LIMIT = 1000
 
-const NEWS_ARTICLES_QUERY = `
+export const GET_NEWS_ARTICLES = gql`
   query GetNewsArticles(
     $language: String
     $status: String
@@ -44,7 +44,7 @@ const NEWS_ARTICLES_QUERY = `
   }
 `
 
-interface RawNewsArticle {
+export interface RawNewsArticle {
   id: string
   slug: string
   title: string
@@ -66,7 +66,7 @@ interface RawNewsArticle {
   updatedAt: string
 }
 
-function mapArticle(raw: RawNewsArticle): NewsArticle {
+export function mapArticle(raw: RawNewsArticle): NewsArticle {
   return {
     id: raw.id,
     slug: raw.slug,
@@ -87,29 +87,23 @@ function mapArticle(raw: RawNewsArticle): NewsArticle {
   }
 }
 
-export async function getNewsArticles(
-  page: number = 1,
-  pageSize: number = 10,
-  filters: NewsFilters = {}
-): Promise<PaginatedResponse<NewsArticle>> {
-  const offset = (page - 1) * pageSize
+/** The backend enums (ContentStatus, NewsPriority) are uppercase, so filters sent to it must be too. */
+export function toEnumFilter(value: string | string[] | null | undefined): string | undefined {
+  const first = Array.isArray(value) ? value[0] : value
+  return first ? first.toUpperCase() : undefined
+}
 
-  // Errors propagate so the page can show an error state instead of an empty list.
-  const data = await serverGraphQL<{ getNewsArticles: RawNewsArticle[] }>({
-    query: NEWS_ARTICLES_QUERY,
-    variables: {
-      language: filters.language ?? 'en',
-      status: filters.status?.[0],
-      priority: filters.priority?.[0],
-      limit: ARTICLE_FETCH_LIMIT,
-      offset: 0,
-    },
-  })
+/** Applies the text search, then returns one page of the matching articles. */
+export function searchAndPaginate(
+  raw: RawNewsArticle[],
+  page: number,
+  pageSize: number,
+  search?: string
+): PaginatedResponse<NewsArticle> {
+  let articles = raw.map(mapArticle)
 
-  let articles = (data.getNewsArticles ?? []).map(mapArticle)
-
-  if (filters.search) {
-    const q = filters.search.toLowerCase()
+  if (search) {
+    const q = search.toLowerCase()
     articles = articles.filter(
       (a) =>
         a.title.toLowerCase().includes(q) ||
@@ -118,27 +112,17 @@ export async function getNewsArticles(
     )
   }
 
-  const totalItems = articles.length
-  const totalPages = Math.ceil(totalItems / pageSize)
-  const paginatedArticles = articles.slice(offset, offset + pageSize)
-
+  const offset = (page - 1) * pageSize
   return {
-    data: paginatedArticles,
-    totalItems,
+    data: articles.slice(offset, offset + pageSize),
+    totalItems: articles.length,
     currentPage: page,
     pageSize,
-    totalPages,
+    totalPages: Math.ceil(articles.length / pageSize),
   }
 }
 
-export async function getNewsStats(): Promise<NewsStats> {
-  const data = await serverGraphQL<{ getNewsArticles: RawNewsArticle[] }>({
-    query: NEWS_ARTICLES_QUERY,
-    variables: { language: 'en', limit: ARTICLE_FETCH_LIMIT, offset: 0 },
-  })
-
-  const articles = data.getNewsArticles ?? []
-
+export function computeNewsStats(articles: RawNewsArticle[]): NewsStats {
   return {
     total: articles.length,
     published: articles.filter((a) => a.status?.toLowerCase() === 'published').length,

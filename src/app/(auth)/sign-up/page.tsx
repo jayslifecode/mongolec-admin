@@ -42,13 +42,6 @@ export default function SignUpPage() {
               className='hover:text-primary underline underline-offset-4'
             >
               Terms of Service
-            </a>{' '}
-            and{' '}
-            <a
-              href='/privacy'
-              className='hover:text-primary underline underline-offset-4'
-            >
-              Privacy Policy
             </a>
             .
           </p>

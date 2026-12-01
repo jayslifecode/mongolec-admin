@@ -273,7 +273,8 @@ export function MerchProductForm({
               }))
             : null,
         variants: variantsInput.length > 0 ? variantsInput : null,
-        discountIds: discountIds.length > 0 ? discountIds : null,
+        // Always an array: the backend treats null as "no change", so [] is how the last discount gets removed.
+        discountIds,
       };
 
       if (mode === "edit" && productId) {

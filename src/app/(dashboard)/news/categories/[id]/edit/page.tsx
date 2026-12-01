@@ -3,6 +3,7 @@
 import { use } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { NewsCategoryForm } from '@/features/news/components/news-category-form'
+import { MN_QUERY_OPTIONS } from '@/lib/apollo-options'
 import { GET_NEWS_CATEGORY_BY_ID, GET_NEWS_CATEGORY_MN } from '@/graphql/queries/news'
 import { mergeLocalized } from '@/features/merch/lib/localized'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,7 +25,7 @@ export default function NewsCategoryEditPage({ params }: { params: Promise<{ id:
 
   // The API returns one language per request. Fetch both so saving never overwrites the other language.
   const en = useQuery<CategoryData>(GET_NEWS_CATEGORY_BY_ID, { variables: { id, language: 'en' } })
-  const mn = useQuery<CategoryData>(GET_NEWS_CATEGORY_MN, { variables: { id } })
+  const mn = useQuery<CategoryData>(GET_NEWS_CATEGORY_MN, { variables: { id }, ...MN_QUERY_OPTIONS })
 
   const loading = en.loading || mn.loading
   const error = en.error ?? mn.error

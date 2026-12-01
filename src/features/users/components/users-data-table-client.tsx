@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { type ColumnDef } from '@tanstack/react-table'
 import {
   Check,
@@ -39,7 +38,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
 import { InitialsAvatar, StatusBadge } from '@/components/admin'
-import { QueryErrorState } from '@/components/query-error-state'
 import { useUrlTableState } from '@/hooks/use-url-table-state'
 import type { StatusTone } from '@/lib/ui/status-tones'
 import { Textarea } from '@/components/ui/textarea'
@@ -70,8 +68,6 @@ interface UsersDataTableClientProps {
   currentPage: number
   pageSize: number
   search?: string
-  /** Set when the list could not be loaded. */
-  error?: string
 }
 
 const statusConfig: Record<string, { label: string; tone: StatusTone; icon: React.ElementType }> = {
@@ -141,9 +137,7 @@ export function UsersDataTableClient({
   currentPage,
   pageSize,
   search,
-  error,
 }: UsersDataTableClientProps) {
-  const router = useRouter()
   const tableState = useUrlTableState({ pageIndex: currentPage - 1, pageSize, search })
   const [users, setUsers] = useState(initialUsers)
   const [syncedFrom, setSyncedFrom] = useState(initialUsers)
@@ -155,8 +149,10 @@ export function UsersDataTableClient({
   const [rejectTarget, setRejectTarget] = useState<User | null>(null)
   const [rejectReason, setRejectReason] = useState('')
 
-  const [approveUserMutation, { loading: approving }] = useMutation(APPROVE_USER)
-  const [rejectUserMutation, { loading: rejecting }] = useMutation(REJECT_USER)
+  // Refetch the list and the totals so the Pending count and status filters stay correct.
+  const refetchUsers = { refetchQueries: ['GetUsers', 'GetUserApprovalStats'] }
+  const [approveUserMutation, { loading: approving }] = useMutation(APPROVE_USER, refetchUsers)
+  const [rejectUserMutation, { loading: rejecting }] = useMutation(REJECT_USER, refetchUsers)
 
   // Capture userId in closure — Apollo onCompleted doesn't reliably pass variables back
   const handleApprove = async (userId: string) => {
@@ -294,13 +290,6 @@ export function UsersDataTableClient({
 
   return (
     <>
-      {error ? (
-        <QueryErrorState
-          title="Couldn't load users"
-          message={error}
-          onRetry={() => router.refresh()}
-        />
-      ) : (
       <DataTable
         data={users}
         columns={columns}
@@ -316,7 +305,6 @@ export function UsersDataTableClient({
           enableFilter: false,
         }}
       />
-      )}
 
       <Dialog
         open={!!rejectTarget}

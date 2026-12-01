@@ -1,26 +1,43 @@
-import { getUserStats } from '../lib/users-api'
+'use client'
+
+import { useQuery } from '@apollo/client/react'
+import { GET_USER_APPROVAL_STATS } from '../lib/users-queries'
 import { StatBar } from '@/components/admin'
 import { QueryErrorState } from '@/components/query-error-state'
 
-export async function UsersStats() {
-  try {
-    const stats = await getUserStats()
-    return (
-      <StatBar
-        stats={[
-          { label: 'Total Users', value: stats.total },
-          { label: 'Active', value: stats.active },
-          { label: 'Pending', value: stats.pending },
-          { label: 'Inactive', value: stats.inactive },
-        ]}
-      />
-    )
-  } catch (error) {
+interface UserApprovalStatsData {
+  getUserApprovalStats: {
+    totalUsers: number
+    activeUsers: number
+    pendingUsers: number
+    rejectedUsers: number
+    inactiveUsers: number
+  }
+}
+
+const STAT_LABELS = ['Total Users', 'Active', 'Pending', 'Inactive'] as const
+
+export function UsersStats() {
+  const { data, loading, error, refetch } = useQuery<UserApprovalStatsData>(GET_USER_APPROVAL_STATS, {
+    fetchPolicy: 'cache-and-network',
+  })
+
+  if (error && !data) {
     return (
       <QueryErrorState
         title="Couldn't load user totals"
-        message={error instanceof Error ? error.message : 'Something went wrong.'}
+        message={error.message}
+        onRetry={() => void refetch()}
       />
     )
   }
+
+  const s = data?.getUserApprovalStats
+  const values = [s?.totalUsers ?? 0, s?.activeUsers ?? 0, s?.pendingUsers ?? 0, s?.inactiveUsers ?? 0]
+  return (
+    <StatBar
+      loading={loading && !s}
+      stats={STAT_LABELS.map((label, i) => ({ label, value: values[i] }))}
+    />
+  )
 }

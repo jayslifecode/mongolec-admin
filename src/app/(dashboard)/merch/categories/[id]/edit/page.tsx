@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
 import { MerchCategoryForm } from '@/features/merch/components/merch-category-form'
+import { MN_QUERY_OPTIONS } from '@/lib/apollo-options'
 import { GET_MERCH_CATEGORY_BY_ID, GET_MERCH_CATEGORY_MN } from '@/graphql/queries/merch'
 import { mergeLocalized } from '@/features/merch/lib/localized'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -30,6 +31,7 @@ export default function MerchCategoryEditPage() {
   const mn = useQuery<GetMerchCategoryByIdData>(GET_MERCH_CATEGORY_MN, {
     variables: { id: categoryId },
     skip: !categoryId,
+    ...MN_QUERY_OPTIONS,
   })
   const loading = en.loading || mn.loading
   const error = en.error ?? mn.error

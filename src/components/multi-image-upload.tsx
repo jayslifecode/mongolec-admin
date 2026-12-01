@@ -5,6 +5,7 @@ import { useMutation } from "@apollo/client/react";
 import { Button } from "@/components/ui/button";
 import { CREATE_PRESIGNED_UPLOAD_URL } from "@/graphql/mutations/merch";
 import { toast } from "sonner";
+import { IMAGE_ACCEPT, imageFileError } from "@/lib/image-file";
 import { Loader2, X, ImageIcon, Plus } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -102,8 +103,9 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
       const filesToAdd = files.slice(0, remaining);
 
       for (const file of filesToAdd) {
-        if (!file.type.startsWith("image/")) {
-          toast.error("Please select image files only");
+        const typeError = imageFileError(file);
+        if (typeError) {
+          toast.error(`${file.name}: ${typeError}`);
           continue;
         }
         if (file.size > 10 * 1024 * 1024) {
@@ -195,7 +197,7 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_ACCEPT}
           multiple
           onChange={handleFileChange}
           className="hidden"

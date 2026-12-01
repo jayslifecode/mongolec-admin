@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DataTable, createCreatedAtColumn } from '@/components/data-table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { assertDeleted } from '../lib/delete-result'
 import { DELETE_NEWS_CATEGORY } from '@/graphql/mutations/news'
 
 export interface NewsCategoryRow {
@@ -105,7 +106,8 @@ export function NewsCategoriesTable({ categories, loading }: NewsCategoriesTable
   const handleConfirm = async () => {
     if (!toDelete) return
     try {
-      await deleteCategory({ variables: { id: toDelete.id } })
+      const result = await deleteCategory({ variables: { id: toDelete.id } })
+      assertDeleted(result, 'deleteNewsCategory', 'Failed to delete category')
       toast.success('Category deleted')
       setToDelete(null)
     } catch (error) {
