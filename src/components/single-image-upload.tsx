@@ -5,6 +5,7 @@ import { useMutation } from "@apollo/client/react";
 import { Button } from "@/components/ui/button";
 import { CREATE_PRESIGNED_UPLOAD_URL } from "@/graphql/mutations/merch";
 import { toast } from "sonner";
+import { IMAGE_ACCEPT, imageFileError } from "@/lib/image-file";
 import { Loader2, X, ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -50,8 +51,9 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
       if (!selectedFile) return;
 
       // Validate file type
-      if (!selectedFile.type.startsWith("image/")) {
-        toast.error("Please select an image file");
+      const typeError = imageFileError(selectedFile);
+      if (typeError) {
+        toast.error(typeError);
         return;
       }
 
@@ -143,7 +145,7 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             onChange={handleFileChange}
             className="hidden"
             disabled={uploading}
@@ -205,7 +207,7 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_ACCEPT}
           onChange={handleFileChange}
           className="hidden"
           disabled={uploading}

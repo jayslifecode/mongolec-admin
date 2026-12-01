@@ -3,7 +3,7 @@ import type { StatusTone } from '@/lib/ui/status-tones'
 export interface Nomination {
   id: string
   country: string
-  parkNames: string | { en: string; mn: string }
+  parkNames: unknown
   parkWebsites?: string | { en: string; mn: string }
   parkContactFirstName?: string
   parkContactLastName?: string

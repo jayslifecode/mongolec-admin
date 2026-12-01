@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { PageHeader, StatBar, EmptyState } from '@/components/admin'
+import { formatParkNames } from '@/features/nominations/lib/park-names'
 
 interface GetNominationsData {
   getNominations: {
@@ -46,12 +47,6 @@ const STATUS_TABS = [
 
 const COUNTRIES = ['Mongolia', 'Russia', 'China', 'Kazakhstan', 'Kyrgyzstan']
 
-const getDisplayName = (field: string | { en: string; mn: string } | undefined): string => {
-  if (!field) return ''
-  if (typeof field === 'string') return field
-  return field.en || field.mn || ''
-}
-
 export default function NominationsPage() {
   const [activeTab, setActiveTab] = useState('all')
   const [countryFilter, setCountryFilter] = useState<string | undefined>(undefined)
@@ -76,7 +71,7 @@ export default function NominationsPage() {
     if (!searchQuery) return true
     const q = searchQuery.toLowerCase()
     return (
-      getDisplayName(nomination.parkNames).toLowerCase().includes(q) ||
+      formatParkNames(nomination.parkNames).toLowerCase().includes(q) ||
       (nomination.partnerOrganizationName?.toLowerCase() ?? '').includes(q) ||
       nomination.country.toLowerCase().includes(q)
     )

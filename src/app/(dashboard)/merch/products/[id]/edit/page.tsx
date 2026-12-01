@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
+import { MN_QUERY_OPTIONS } from '@/lib/apollo-options'
 import { MerchProductForm } from '@/features/merch/components/merch-product-form'
 import { GET_MERCH_PRODUCT_BY_ID, GET_MERCH_PRODUCT_MN } from '@/graphql/queries/merch'
 import { mergeLocalized } from '@/features/merch/lib/localized'
@@ -32,6 +33,7 @@ export default function MerchProductEditPage() {
   const mn = useQuery<ProductMnData>(GET_MERCH_PRODUCT_MN, {
     variables: { id: productId },
     skip: !productId,
+    ...MN_QUERY_OPTIONS,
   })
 
   const enProduct = en.data?.getMerchProductById

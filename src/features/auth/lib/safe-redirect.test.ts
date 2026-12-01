@@ -15,4 +15,14 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath('/\\evil.com')).toBe('/')
     expect(safeRedirectPath('javascript:alert(1)')).toBe('/')
   })
+  it('rejects control characters and whitespace that browsers strip or reinterpret', () => {
+    expect(safeRedirectPath('/\t/evil.com')).toBe('/')
+    expect(safeRedirectPath('/\n/evil.com')).toBe('/')
+    expect(safeRedirectPath('/\r/evil.com')).toBe('/')
+    expect(safeRedirectPath('/a b')).toBe('/')
+    expect(safeRedirectPath('/a\u0000b')).toBe('/')
+  })
+  it('keeps paths whose resolved origin is the admin origin', () => {
+    expect(safeRedirectPath('/news?page=2#top')).toBe('/news?page=2#top')
+  })
 })

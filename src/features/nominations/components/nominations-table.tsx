@@ -25,17 +25,12 @@ import { DataTable, createCreatedAtColumn } from '@/components/data-table'
 import { StatusBadge } from '@/components/admin'
 import { QueryError } from '@/features/rallies/components/query-error'
 import type { Nomination } from '../types'
+import { formatParkNames } from '../lib/park-names'
 import { nominationStatusConfig } from '../types'
 import { ApproveDialog, RejectDialog } from './nomination-actions'
 
 type DialogAction = 'approve' | 'reject' | null
 
-
-function getDisplayName(field: string | { en: string; mn: string } | undefined): string {
-  if (!field) return ''
-  if (typeof field === 'string') return field
-  return field.en || field.mn || ''
-}
 
 function ActionsCell({
   nomination,
@@ -61,7 +56,7 @@ function ActionsCell({
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            aria-label={`Actions for ${getDisplayName(nomination.parkNames) || 'nomination'}`}
+            aria-label={`Actions for ${formatParkNames(nomination.parkNames) || 'nomination'}`}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -123,7 +118,7 @@ function buildColumns(onActionComplete?: () => void): ColumnDef<Nomination>[] {
       header: 'Park',
       cell: ({ row }) => {
         const nomination = row.original
-        const website = nomination.parkWebsites ? getDisplayName(nomination.parkWebsites) : null
+        const website = nomination.parkWebsites ? formatParkNames(nomination.parkWebsites) : null
         const subtextParts = [nomination.country, website].filter(Boolean)
         return (
           <div className="flex items-center gap-3">
@@ -132,7 +127,7 @@ function buildColumns(onActionComplete?: () => void): ColumnDef<Nomination>[] {
             </div>
             <div className="min-w-0">
               <div className="font-medium text-sm truncate max-w-[180px]">
-                {getDisplayName(nomination.parkNames)}
+                {formatParkNames(nomination.parkNames)}
               </div>
               {subtextParts.length > 0 && (
                 <div className="text-xs text-muted-foreground truncate max-w-[180px]">

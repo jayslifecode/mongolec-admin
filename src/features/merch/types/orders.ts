@@ -89,8 +89,10 @@ export function paidPayment(order: MerchOrder): MerchPayment | undefined {
   return order.payments?.find((p) => p.status === 'PAID')
 }
 
+/** Every status, for display and filtering. */
 export const ORDER_STATUS_OPTIONS: MerchOrderStatus[] = [
   'AWAITING_PAYMENT',
+  'PENDING',
   'PAID',
   'CONFIRMED',
   'SHIPPED',
@@ -98,3 +100,11 @@ export const ORDER_STATUS_OPTIONS: MerchOrderStatus[] = [
   'CANCELLED',
   'EXPIRED',
 ]
+
+/** The statuses the backend's updateOrderStatus accepts. AWAITING_PAYMENT, PAID and EXPIRED are set by the payment flow. */
+export const SETTABLE_ORDER_STATUSES: MerchOrderStatus[] = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+
+/** Options for the "change status" control: the settable ones, plus the current status so the control can show it. */
+export function statusSelectOptions(current: MerchOrderStatus): MerchOrderStatus[] {
+  return SETTABLE_ORDER_STATUSES.includes(current) ? [...SETTABLE_ORDER_STATUSES] : [current, ...SETTABLE_ORDER_STATUSES]
+}

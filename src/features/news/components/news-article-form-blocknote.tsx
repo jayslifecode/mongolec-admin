@@ -25,7 +25,9 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { CREATE_NEWS_ARTICLE, UPDATE_NEWS_ARTICLE } from '@/graphql/mutations/news'
 import { GET_NEWS_ARTICLE_BY_ID, GET_NEWS_CATEGORIES } from '@/graphql/queries/news'
+import { MN_QUERY_OPTIONS } from '@/lib/apollo-options'
 import { validateArticleForm } from '../lib/article-schema'
+import { buildArticleInput, type NewsArticleFormData } from '../lib/article-input'
 
 const initialEditorState = {
   root: {
@@ -46,36 +48,6 @@ const initialEditorState = {
     version: 1,
   },
 } as unknown as SerializedEditorState
-
-interface NewsArticleFormData {
-  title_en: string
-  title_mn: string
-  slug: string
-  excerpt_en: string
-  excerpt_mn: string
-  subtitle_en: string
-  subtitle_mn: string
-  featuredImage: string
-  socialImage: string
-  categoryId: string
-  location_en: string
-  location_mn: string
-  source: string
-  byline_en: string
-  byline_mn: string
-  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT' | 'BREAKING'
-  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'SCHEDULED'
-  isBreaking: boolean
-  isFeatured: boolean
-  metaTitle_en: string
-  metaTitle_mn: string
-  metaDescription_en: string
-  metaDescription_mn: string
-  keywords_en: string
-  keywords_mn: string
-  publishedAt: string
-  scheduledAt: string
-}
 
 const EMPTY_FORM: NewsArticleFormData = {
   title_en: '', title_mn: '', slug: '', excerpt_en: '', excerpt_mn: '', subtitle_en: '', subtitle_mn: '',
@@ -149,6 +121,7 @@ export function NewsArticleFormBlockNote({ mode = 'create', articleId }: NewsArt
   const mnQuery = useQuery<{ getNewsArticleById: RawArticle | null }>(GET_NEWS_ARTICLE_BY_ID, {
     variables: { id: articleId, language: 'mn' },
     skip: !isEdit,
+    ...MN_QUERY_OPTIONS,
   })
   const { data: categoriesData } = useQuery<{ getNewsCategories: Array<{ id: string; name: string }> }>(
     GET_NEWS_CATEGORIES,
@@ -230,32 +203,6 @@ export function NewsArticleFormBlockNote({ mode = 'create', articleId }: NewsArt
   const watchedIsFeatured = watch('isFeatured')
   const watchedCategoryId = watch('categoryId')
 
-  const buildInput = (data: NewsArticleFormData) => ({
-    title: { en: data.title_en.trim(), mn: data.title_mn.trim() },
-    slug: data.slug.trim(),
-    excerpt: { en: data.excerpt_en, mn: data.excerpt_mn },
-    subtitle: { en: data.subtitle_en, mn: data.subtitle_mn },
-    byline: { en: data.byline_en, mn: data.byline_mn },
-    blocks: { en: contentEn, mn: contentMn },
-    featuredImage: data.featuredImage.trim() || undefined,
-    socialImage: data.socialImage.trim() || undefined,
-    categoryId: data.categoryId || undefined,
-    location: { en: data.location_en, mn: data.location_mn },
-    source: data.source || undefined,
-    priority: data.priority.toLowerCase(),
-    status: data.status.toLowerCase(),
-    isBreaking: data.isBreaking,
-    isFeatured: data.isFeatured,
-    metaTitle: { en: data.metaTitle_en, mn: data.metaTitle_mn },
-    metaDescription: { en: data.metaDescription_en, mn: data.metaDescription_mn },
-    keywords: {
-      en: data.keywords_en.split(',').map((k) => k.trim()).filter(Boolean),
-      mn: data.keywords_mn.split(',').map((k) => k.trim()).filter(Boolean),
-    },
-    publishedAt: data.publishedAt || undefined,
-    scheduledAt: data.scheduledAt || undefined,
-  })
-
   /** Validates every field of both languages, saves, and reports the outcome. `status` overrides the select (Save as Draft). */
   const save = async (status?: NewsArticleFormData['status']) => {
     if (status) setValue('status', status)
@@ -272,7 +219,7 @@ export function NewsArticleFormBlockNote({ mode = 'create', articleId }: NewsArt
       return
     }
 
-    const input = buildInput(data)
+    const input = buildArticleInput(data, { en: contentEn, mn: contentMn })
     try {
       if (mode === 'create') {
         const result = await createArticle({ variables: { input } })

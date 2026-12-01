@@ -25,7 +25,8 @@ import { UPDATE_MERCH_ORDER_STATUS } from '@/graphql/mutations/merch-orders'
 import {
   type MerchOrder,
   orderStatusConfig,
-  ORDER_STATUS_OPTIONS,
+  SETTABLE_ORDER_STATUSES,
+  statusSelectOptions,
   type MerchOrderStatus,
   paidPayment,
 } from '../types/orders'
@@ -141,8 +142,8 @@ export function MerchOrderDetailDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ORDER_STATUS_OPTIONS.map((s) => (
-                    <SelectItem key={s} value={s}>
+                  {statusSelectOptions(currentStatus).map((s) => (
+                    <SelectItem key={s} value={s} disabled={!SETTABLE_ORDER_STATUSES.includes(s)}>
                       {orderStatusConfig[s].label}
                     </SelectItem>
                   ))}

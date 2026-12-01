@@ -6,7 +6,6 @@ import { format } from 'date-fns'
 import { Edit, Eye, Newspaper, Star, Trash2, UserCircle2, Zap } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
 import { useMutation } from '@apollo/client/react'
@@ -14,10 +13,10 @@ import { useMutation } from '@apollo/client/react'
 import { DataTable, createActionsColumn } from '@/components/data-table'
 import { StatusBadge } from '@/components/admin'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { QueryErrorState } from '@/components/query-error-state'
 import { useUrlTableState } from '@/hooks/use-url-table-state'
 import type { StatusTone } from '@/lib/ui/status-tones'
 import { Button } from '@/components/ui/button'
+import { assertDeleted } from '../lib/delete-result'
 import { DELETE_NEWS_ARTICLE } from '@/graphql/mutations/news'
 
 import type { NewsArticle } from '../types'
@@ -29,8 +28,6 @@ interface NewsDataTableClientProps {
   currentPage: number
   pageSize: number
   search?: string
-  /** Set when the list could not be loaded. */
-  error?: string
 }
 
 function NewsActions({
@@ -209,27 +206,23 @@ export function NewsDataTableClient({
   currentPage,
   pageSize,
   search,
-  error,
 }: NewsDataTableClientProps) {
-  const router = useRouter()
   const tableState = useUrlTableState({ pageIndex: currentPage - 1, pageSize, search })
   const [articleToDelete, setArticleToDelete] = useState<NewsArticle | null>(null)
-  const [deleteArticle, { loading: isDeleting }] = useMutation(DELETE_NEWS_ARTICLE)
+  const [deleteArticle, { loading: isDeleting }] = useMutation(DELETE_NEWS_ARTICLE, {
+    refetchQueries: ['GetNewsArticles'],
+  })
 
   const handleConfirmDelete = async () => {
     if (!articleToDelete) return
     try {
-      await deleteArticle({ variables: { id: articleToDelete.id } })
+      const result = await deleteArticle({ variables: { id: articleToDelete.id } })
+      assertDeleted(result, 'deleteNewsArticle', 'Failed to delete article')
       toast.success('Article deleted')
       setArticleToDelete(null)
-      router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to delete article')
     }
-  }
-
-  if (error) {
-    return <QueryErrorState title="Couldn't load articles" message={error} onRetry={() => router.refresh()} />
   }
 
   return (
