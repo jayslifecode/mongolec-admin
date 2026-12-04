@@ -21,7 +21,7 @@ describe('sidebar sections', () => {
   it('keeps every page reachable', () => {
     expect(urlsOf(groups)).toEqual(
       expect.arrayContaining([
-        '/', '/rallies', '/applications', '/participant-profiles', '/ranger-profiles', '/team',
+        '/', '/rallies', '/applications', '/acceptance-letter', '/participant-profiles', '/ranger-profiles', '/team',
         '/email', '/stories', '/nominations', '/contact', '/newsletter', '/rangers', '/merch', '/merch/orders',
         '/merch/categories', '/merch/discounts', '/news', '/users', '/tenants',
       ])
@@ -51,7 +51,7 @@ describe('visibleNavGroups', () => {
 describe('tenantForPath', () => {
   it('works in Rally for Rangers on every rally page, including nested ones', () => {
     for (const path of [
-      '/rallies', '/rallies/abc123/edit', '/rallies/create', '/applications/xyz', '/participant-profiles',
+      '/rallies', '/rallies/abc123/edit', '/rallies/create', '/applications/xyz', '/acceptance-letter', '/participant-profiles',
       '/ranger-profiles/1', '/team', '/stories/new', '/nominations', '/contact', '/newsletter', '/rangers',
     ]) {
       expect(tenantForPath(path, groups)).toBe(RALLY_TENANT_SLUG)

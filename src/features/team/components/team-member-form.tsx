@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { CREATE_TEAM_MEMBER, UPDATE_TEAM_MEMBER } from '@/graphql/mutations/team'
 import { FormField, FormSection } from '@/components/admin'
+import { SingleImageUpload } from '@/components/single-image-upload'
 import { validateTeamMemberForm } from '../lib/validation'
 import type { TeamMember } from '../types'
 
@@ -27,6 +28,7 @@ export function TeamMemberForm({ mode, initialData, memberId }: TeamMemberFormPr
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [isPhotoUploading, setIsPhotoUploading] = useState(false)
 
   const [formData, setFormData] = useState({
     name: initialData?.name || '',
@@ -62,7 +64,7 @@ export function TeamMemberForm({ mode, initialData, memberId }: TeamMemberFormPr
     },
   })
 
-  const loading = createLoading || updateLoading
+  const loading = createLoading || updateLoading || isPhotoUploading
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -181,19 +183,21 @@ export function TeamMemberForm({ mode, initialData, memberId }: TeamMemberFormPr
       </FormSection>
 
       <FormSection title="Photo">
-        {textField('photo', 'Photo link', {
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">Upload a photo</p>
+          <SingleImageUpload
+            key={formData.photo ? 'has-photo' : 'no-photo'}
+            initialUrl={/^https?:\/\//i.test(formData.photo) ? formData.photo : undefined}
+            autoUpload
+            onUpload={(url) => handleChange('photo', url)}
+            onUploadingChange={setIsPhotoUploading}
+          />
+        </div>
+        {textField('photo', 'Or paste an image link', {
           type: 'url',
           placeholder: 'https://example.com/photo.jpg',
           description: 'A full link starting with https://',
         })}
-        {formData.photo && !fieldErrors.photo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={formData.photo}
-            alt="Preview of the member photo"
-            className="border-border h-32 w-32 rounded-lg border object-cover"
-          />
-        )}
       </FormSection>
 
       <FormSection title="Biography">

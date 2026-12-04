@@ -94,3 +94,10 @@ export const ENSURE_ACCEPTANCE_LINK = gql`
     ensureAcceptanceLink(applicationId: $applicationId)
   }
 `
+
+/** Emails the rider their acceptance link again (APPROVED applications only). */
+export const RESEND_ACCEPTANCE_INVITE = gql`
+  mutation ResendAcceptanceInvite($applicationId: ID!) {
+    resendAcceptanceInvite(applicationId: $applicationId)
+  }
+`
