@@ -12,6 +12,7 @@ import { GET_APPLICATIONS } from '@/graphql/queries/applications'
 import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/admin'
 import { rallyStatusConfig, type RallyStatus } from '@/features/rallies/types'
 import { ApplicationsTable } from '@/features/applications/components/applications-table'
+import { RallyRidersSection } from '@/features/rallies/components/rally-riders-section'
 import type { Application } from '@/features/applications/types'
 
 interface GetRallyByIdData {
@@ -193,6 +194,8 @@ export default function RallyDetailPage() {
           )}
         </FormSection>
       )}
+
+      <RallyRidersSection rallyId={rallyId} />
 
       <FormSection title="Metadata">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

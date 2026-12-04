@@ -18,6 +18,7 @@ import {
   Bike,
   Handshake,
   Inbox,
+  ScrollText,
 } from "lucide-react";
 import { RALLY_TENANT_SLUG } from "@/lib/tenants";
 import { type SidebarData } from "../types";
@@ -50,6 +51,7 @@ export const sidebarData: SidebarData = {
       items: [
         { title: "Rallies", url: "/rallies", icon: Trophy },
         { title: "Applications", url: "/applications", icon: FileText },
+        { title: "Acceptance letter", url: "/acceptance-letter", icon: ScrollText },
         { title: "Riders", url: "/participant-profiles", icon: Bike },
         { title: "Ranger Profiles", url: "/ranger-profiles", icon: Shield },
         { title: "Team", url: "/team", icon: Heart },

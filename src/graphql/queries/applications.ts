@@ -136,6 +136,7 @@ export const GET_APPLICATION = gql`
         questions
         hasPassport
         passportFileName
+        customAnswers
         submittedAt
       }
     }

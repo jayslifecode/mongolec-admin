@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { DetailField, FormSection, StatusBadge } from '@/components/admin'
 import { ENSURE_ACCEPTANCE_LINK } from '@/graphql/mutations/applications'
 import { GET_ACCEPTANCE_PASSPORT } from '@/graphql/queries/applications'
-import { formatResponse, roomingLabel } from '@/features/applications/lib/format-response'
+import { AcceptanceAnswersGrid } from './acceptance-answers-grid'
+import { ResendAcceptanceButton } from './resend-acceptance-button'
 
 export interface AcceptanceDetail {
   id: string
@@ -29,6 +30,7 @@ export interface AcceptanceDetail {
   questions?: string | null
   hasPassport: boolean
   passportFileName?: string | null
+  customAnswers?: unknown
   submittedAt: string
 }
 
@@ -154,6 +156,7 @@ export function AcceptancePanel({ applicationId, status, acceptanceUrl, acceptan
           <Clock className="h-4 w-4" aria-hidden="true" /> Not received yet. Confirm becomes available once it arrives.
         </p>
         {linkBlock}
+        {status === 'APPROVED' && <ResendAcceptanceButton applicationId={applicationId} />}
       </FormSection>
     )
   }
@@ -183,16 +186,7 @@ export function AcceptancePanel({ applicationId, status, acceptanceUrl, acceptan
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <DetailField label="Name on letter" value={`${acceptance.firstName} ${acceptance.lastName}`} />
-          <DetailField label="Email" value={acceptance.email} />
-          <DetailField label="Shipping address" value={formatResponse(acceptance.shippingAddress)} />
-          <DetailField label="T-shirt size" value={acceptance.tshirtSize} />
-          <DetailField label="Dietary" value={acceptance.dietaryRestrictions} />
-          <DetailField label="Rooming" value={roomingLabel(acceptance.roomingPreference)} />
-          <DetailField label="Preferred roommate" value={acceptance.roommatePreference} />
-          <DetailField label="Questions" value={acceptance.questions && <span className="whitespace-pre-wrap">{acceptance.questions}</span>} />
-        </div>
+        <AcceptanceAnswersGrid acceptance={acceptance} />
 
         <div className="flex flex-wrap items-center gap-3">
           {acceptance.hasPassport ? (
