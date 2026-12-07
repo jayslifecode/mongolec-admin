@@ -27,6 +27,7 @@ import {
 import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/admin'
 import { AcceptancePanel, type AcceptanceDetail } from '@/features/applications/components/acceptance-panel'
 import { formatRallyDate } from '@/features/rallies/lib/rally-dates'
+import { SendToTeamButton } from '@/features/applications/components/send-to-team-button'
 
 interface ApplicationDetail {
   id: string
@@ -165,6 +166,12 @@ export default function ApplicationDetailPage() {
             <StatusBadge tone={statusConf?.tone ?? 'neutral'}>{statusConf?.label ?? application.status}</StatusBadge>
             <StatusBadge tone={paymentConf.tone}>{paymentConf.label}</StatusBadge>
           </div>
+        }
+        actions={
+          <SendToTeamButton
+            applicationId={application.id}
+            applicantName={`${application.firstName} ${application.lastName}`.trim()}
+          />
         }
       />
 
