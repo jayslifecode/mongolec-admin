@@ -77,7 +77,7 @@ export function ParticipantProfileForm({
     const mapped = rallies.map((rally) => ({
       id: rally.id,
       title: getRallyDisplayTitle(rally.title),
-      year: new Date(rally.startDate).getFullYear(),
+      year: new Date(rally.startDate).getUTCFullYear(),
       startDate: rally.startDate,
     }))
     return sortRalliesByStartDateDesc(mapped)

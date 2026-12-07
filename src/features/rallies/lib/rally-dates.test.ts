@@ -10,7 +10,8 @@ describe('formatRallyDate (feedback 2026-12-07: US admins saw every rally a day 
   })
 
   afterEach(() => {
-    process.env.TZ = savedTz
+    if (savedTz === undefined) delete process.env.TZ
+    else process.env.TZ = savedTz
   })
 
   it('shows the stored calendar day in any time zone', () => {

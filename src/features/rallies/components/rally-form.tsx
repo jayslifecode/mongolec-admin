@@ -31,6 +31,8 @@ import { toast } from "sonner";
 import { EMPTY_TERMS_FORM, termsFromForm, termsToForm } from "@/features/rallies/lib/acceptance-terms";
 import { generateSlug, validateRallyForm, type RallyFormValues } from "../lib/rally-schema";
 import { parseGallery } from "../lib/rally-gallery";
+
+const MAX_GALLERY_PHOTOS = 24;
 import type { Rally } from "../types";
 
 type FieldKey = keyof RallyFormValues;
@@ -479,7 +481,7 @@ export function RallyForm({
           savedGallery.length > 0 ? (
             <div className="flex flex-wrap gap-3">
               {savedGallery.map((url, index) => (
-                <div key={url} className="relative aspect-[4/3] w-36 overflow-hidden rounded-lg border bg-muted">
+                <div key={`${index}-${url}`} className="relative aspect-[4/3] w-36 overflow-hidden rounded-lg border bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt={`Gallery photo ${index + 1}`} className="h-full w-full object-cover" />
                 </div>
@@ -489,7 +491,13 @@ export function RallyForm({
             <div className="text-sm text-muted-foreground">No gallery photos</div>
           )
         ) : (
-          <MultiImageUpload ref={galleryRef} initialUrls={savedGallery} onBusyChange={setIsGalleryBusy} />
+          <MultiImageUpload
+            ref={galleryRef}
+            initialUrls={savedGallery}
+            maxImages={MAX_GALLERY_PHOTOS}
+            onBusyChange={setIsGalleryBusy}
+            disabled={isCreating || isUpdating || isUploading}
+          />
         )}
       </FormSection>
 

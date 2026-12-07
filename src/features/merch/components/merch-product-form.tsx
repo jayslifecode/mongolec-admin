@@ -99,7 +99,9 @@ export function MerchProductForm({
   const [isWorking, setIsWorking] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // Uploads count as saving.
-  const isSubmitting = isCreating || isUpdating || isWorking;
+  const [isImageBusy, setIsImageBusy] = useState(false);
+  const [isGalleryBusy, setIsGalleryBusy] = useState(false);
+  const isSubmitting = isCreating || isUpdating || isWorking || isImageBusy || isGalleryBusy;
   const isReadOnly = mode === "view";
 
   const featuredImageRef = useRef<SingleImageUploadRef>(null);
@@ -427,6 +429,7 @@ export function MerchProductForm({
             <SingleImageUpload
               ref={featuredImageRef}
               onFileSelect={setFeaturedImageFile}
+              onUploadingChange={setIsImageBusy}
               initialUrl={initialData?.featuredImage}
             />
           ) : (
@@ -464,6 +467,7 @@ export function MerchProductForm({
           <MultiImageUpload
             ref={galleryRef}
             initialUrls={initialGalleryUrls}
+            onBusyChange={setIsGalleryBusy}
           />
         )}
       </FormSection>

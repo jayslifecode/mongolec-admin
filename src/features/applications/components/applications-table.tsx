@@ -31,6 +31,7 @@ import { InitialsAvatar, StatusBadge } from '@/components/admin'
 import { QueryError } from '@/features/rallies/components/query-error'
 import type { Application } from '../types'
 import { applicationStatusConfig, paymentStatusConfig } from '../types'
+import { formatRallyDate } from '@/features/rallies/lib/rally-dates'
 import {
   ApproveDialog,
   RejectDialog,
@@ -45,14 +46,6 @@ function getDisplayName(field: string | { en: string; mn: string } | undefined):
   if (!field) return ''
   if (typeof field === 'string') return field
   return field.en || field.mn || ''
-}
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
 }
 
 function ActionsCell({
@@ -219,7 +212,7 @@ function buildColumns(onActionComplete?: () => void): ColumnDef<Application>[] {
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
               <Calendar className="h-3 w-3 flex-shrink-0" />
-              <span>{formatDate(app.rally?.startDate || '')}</span>
+              <span>{formatRallyDate(app.rally?.startDate)}</span>
             </div>
           </div>
         )

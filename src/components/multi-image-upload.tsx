@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Loader2, Plus, RotateCw, X } from "lucide-react";
@@ -13,14 +13,14 @@ import { readAsDataUrl, rotateImage } from "@/lib/rotate-image";
 import { cn } from "@/lib/utils";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const DEFAULT_MAX_IMAGES = 24;
+const DEFAULT_MAX_IMAGES = 10;
 
 interface MultiImageUploadProps {
   initialUrls?: string[];
   className?: string;
   maxImages?: number;
   disabled?: boolean;
-  /** Told while a photo is being rotated, so the form can wait before saving. */
+  /** Told while photos are being read or rotated, so the form can wait before saving. */
   onBusyChange?: (busy: boolean) => void;
 }
 
@@ -37,8 +37,14 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
   ({ initialUrls = [], className, maxImages = DEFAULT_MAX_IMAGES, disabled = false, onBusyChange }, ref) => {
     const [entries, setEntries] = useState<GalleryEntry[]>(() => entriesFromUrls(initialUrls));
     const [rotatingId, setRotatingId] = useState<string | null>(null);
+    const [reading, setReading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const uploadFile = usePresignedUpload();
+    const busy = reading || rotatingId !== null;
+
+    useEffect(() => {
+      onBusyChange?.(busy);
+    }, [busy, onBusyChange]);
 
     useImperativeHandle(
       ref,
@@ -55,24 +61,34 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(e.target.files ?? []);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      const room = maxImages - entries.length;
+      const room = Math.max(0, maxImages - entries.length);
       if (files.length > room) toast.error(`A gallery holds up to ${maxImages} photos; ${files.length - room} not added.`);
 
+      // Adding stays locked while the photos are read, so a second pick cannot pass the limit
+      // and the form cannot save without them.
+      setReading(true);
       const added: GalleryEntry[] = [];
-      for (const file of files.slice(0, Math.max(0, room))) {
-        const problem = imageFileError(file) ?? (file.size > MAX_FILE_BYTES ? "It is larger than 10MB." : null);
-        if (problem) {
-          toast.error(`${file.name}: ${problem}`);
-          continue;
+      try {
+        for (const file of files.slice(0, room)) {
+          const problem = imageFileError(file) ?? (file.size > MAX_FILE_BYTES ? "It is larger than 10MB." : null);
+          if (problem) {
+            toast.error(`${file.name}: ${problem}`);
+            continue;
+          }
+          try {
+            added.push({ id: `new-${crypto.randomUUID()}`, url: null, file, preview: await readAsDataUrl(file) });
+          } catch {
+            toast.error(`${file.name}: the photo could not be read.`);
+          }
         }
-        added.push({ id: `new-${crypto.randomUUID()}`, url: null, file, preview: await readAsDataUrl(file) });
+      } finally {
+        setEntries((prev) => [...prev, ...added]);
+        setReading(false);
       }
-      setEntries((prev) => [...prev, ...added]);
     };
 
     const handleRotate = async (entry: GalleryEntry) => {
       setRotatingId(entry.id);
-      onBusyChange?.(true);
       try {
         const file = await rotateImage(entry.preview, 1);
         const preview = await readAsDataUrl(file);
@@ -84,13 +100,12 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
         toast.error(error instanceof Error ? `Couldn't rotate the photo: ${error.message}` : "Couldn't rotate the photo");
       } finally {
         setRotatingId(null);
-        onBusyChange?.(false);
       }
     };
 
     const move = (index: number, delta: number) => setEntries((prev) => moveItem(prev, index, delta));
     const remove = (index: number) => setEntries((prev) => removeAt(prev, index));
-    const locked = disabled || rotatingId !== null;
+    const locked = disabled || busy;
     const canAddMore = !disabled && entries.length < maxImages;
 
     return (
@@ -160,8 +175,12 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
                   locked && "cursor-not-allowed opacity-50"
                 )}
               >
-                <Plus className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-                <span className="text-xs text-muted-foreground">Add photos</span>
+                {reading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+                ) : (
+                  <Plus className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                )}
+                <span className="text-xs text-muted-foreground">{reading ? "Adding…" : "Add photos"}</span>
               </button>
             </li>
           )}

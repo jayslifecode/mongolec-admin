@@ -79,3 +79,19 @@ describe('MultiImageUpload (rally gallery editor)', () => {
     expect(await act(() => ref.current!.uploadImages())).toEqual([])
   })
 })
+
+describe('MultiImageUpload busy signal', () => {
+  test('tells the form it is busy while new photos are being read, then not busy', async () => {
+    const onBusyChange = vi.fn()
+    render(<MultiImageUpload initialUrls={[]} onBusyChange={onBusyChange} />)
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File(['a'], 'camp.jpg', { type: 'image/jpeg' })] } })
+    })
+    await screen.findByText('Not saved yet')
+
+    expect(onBusyChange).toHaveBeenCalledWith(true)
+    expect(onBusyChange).toHaveBeenLastCalledWith(false)
+  })
+})

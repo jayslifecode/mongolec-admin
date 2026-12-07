@@ -65,20 +65,29 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
         return;
       }
 
-      await acceptFile(selectedFile);
+      try {
+        await acceptFile(selectedFile);
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : "The photo could not be read.");
+      }
     };
 
     /** A chosen or rotated photo: shown at once, then uploaded now (autoUpload) or when the form saves. */
     const acceptFile = async (nextFile: File) => {
+      const previousPreview = preview;
       setFile(nextFile);
       onFileSelect?.(nextFile);
       setPreview(await readAsDataUrl(nextFile));
 
       if (autoUpload || onUpload) {
         const uploadedUrl = await handleUpload(nextFile);
-        if (uploadedUrl && onUpload) {
-          onUpload(uploadedUrl);
+        if (!uploadedUrl) {
+          // Not saved: show the photo that is still on file, not the one that failed to upload.
+          setFile(null);
+          setPreview(previousPreview);
+          return;
         }
+        onUpload?.(uploadedUrl);
       }
     };
 
