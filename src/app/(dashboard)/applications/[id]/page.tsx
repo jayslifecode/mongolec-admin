@@ -26,6 +26,7 @@ import {
 } from '@/features/applications/lib/format-response'
 import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/admin'
 import { AcceptancePanel, type AcceptanceDetail } from '@/features/applications/components/acceptance-panel'
+import { formatRallyDate } from '@/features/rallies/lib/rally-dates'
 
 interface ApplicationDetail {
   id: string
@@ -338,8 +339,8 @@ export default function ApplicationDetailPage() {
             <div className="space-y-3">
               <DetailField label="Rally" value={getDisplayName(application.rally?.title)} />
               <DetailField label="Location" value={getDisplayName(application.rally?.location)} icon={MapPin} />
-              <DetailField label="Start Date" value={formatDate(application.rally?.startDate)} icon={Calendar} />
-              <DetailField label="End Date" value={formatDate(application.rally?.endDate)} icon={Calendar} />
+              <DetailField label="Start Date" value={formatRallyDate(application.rally?.startDate)} icon={Calendar} />
+              <DetailField label="End Date" value={formatRallyDate(application.rally?.endDate)} icon={Calendar} />
             </div>
           </FormSection>
 

@@ -54,7 +54,7 @@ export function RangerProfileForm({ mode, initialData, rangerId }: RangerProfile
       rallies.map((r) => ({
         id: r.id,
         title: rallyTitle(r.title),
-        year: new Date(r.startDate).getFullYear(),
+        year: new Date(r.startDate).getUTCFullYear(),
         startDate: r.startDate,
       })),
     )

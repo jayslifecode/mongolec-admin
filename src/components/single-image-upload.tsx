@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, useRef, useImperativeHandle, forwardRef } from "react";
-import { useMutation } from "@apollo/client/react";
 import { Button } from "@/components/ui/button";
-import { CREATE_PRESIGNED_UPLOAD_URL } from "@/graphql/mutations/merch";
+import { usePresignedUpload } from "@/hooks/use-presigned-upload";
 import { toast } from "sonner";
 import { IMAGE_ACCEPT, imageFileError } from "@/lib/image-file";
-import { Loader2, X, ImageIcon } from "lucide-react";
+import { readAsDataUrl, rotateImage } from "@/lib/rotate-image";
+import { Loader2, X, ImageIcon, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -30,13 +30,15 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(initialUrl || null);
     const [uploading, setUploading] = useState(false);
+    const [rotating, setRotating] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const busy = uploading || rotating;
 
     useEffect(() => {
-      onUploadingChange?.(uploading);
-    }, [uploading, onUploadingChange]);
+      onUploadingChange?.(busy);
+    }, [busy, onUploadingChange]);
 
-    const [createPresignedUrl] = useMutation(CREATE_PRESIGNED_UPLOAD_URL);
+    const uploadFile = usePresignedUpload();
 
     // Expose upload method to parent
     useImperativeHandle(ref, () => ({
@@ -63,22 +65,42 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
         return;
       }
 
-      setFile(selectedFile);
-      onFileSelect?.(selectedFile);
+      try {
+        await acceptFile(selectedFile);
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : "The photo could not be read.");
+      }
+    };
 
-      // Create preview using FileReader
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreview(reader.result as string);
-      };
-      reader.readAsDataURL(selectedFile);
+    /** A chosen or rotated photo: shown at once, then uploaded now (autoUpload) or when the form saves. */
+    const acceptFile = async (nextFile: File) => {
+      const previousPreview = preview;
+      setFile(nextFile);
+      onFileSelect?.(nextFile);
+      setPreview(await readAsDataUrl(nextFile));
 
-      // Auto-upload if enabled
       if (autoUpload || onUpload) {
-        const uploadedUrl = await handleUpload(selectedFile);
-        if (uploadedUrl && onUpload) {
-          onUpload(uploadedUrl);
+        const uploadedUrl = await handleUpload(nextFile);
+        if (!uploadedUrl) {
+          // Not saved: show the photo that is still on file, not the one that failed to upload.
+          setFile(null);
+          setPreview(previousPreview);
+          return;
         }
+        onUpload?.(uploadedUrl);
+      }
+    };
+
+    /** Turns the photo a quarter clockwise (for photos that show sideways or upside down). */
+    const handleRotate = async () => {
+      if (!preview || busy) return;
+      setRotating(true);
+      try {
+        await acceptFile(await rotateImage(preview, 1));
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? `Couldn't rotate the photo: ${error.message}` : "Couldn't rotate the photo");
+      } finally {
+        setRotating(false);
       }
     };
 
@@ -86,32 +108,9 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
       setUploading(true);
 
       try {
-        // Get presigned URL from backend
-        const { data } = await createPresignedUrl({
-          variables: { fileType: fileToUpload.type },
-        });
-
-        if (!data) {
-          throw new Error("Failed to get presigned URL");
-        }
-
-        const { uploadUrl, fileUrl } = (data as any).createPresignedUploadUrl;
-
-        // Upload to B2
-        const response = await fetch(uploadUrl, {
-          method: "PUT",
-          body: fileToUpload,
-          headers: {
-            "Content-Type": fileToUpload.type,
-          },
-        });
-
-        if (response.ok) {
-          setPreview(fileUrl);
-          return fileUrl;
-        } else {
-          throw new Error(`Upload failed with status: ${response.status}`);
-        }
+        const fileUrl = await uploadFile(fileToUpload);
+        setPreview(fileUrl);
+        return fileUrl;
       } catch (error: unknown) {
         console.error("Upload failed:", error);
         if (error instanceof Error) {
@@ -223,13 +222,13 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
                 className="object-cover"
                 unoptimized={preview.startsWith("data:")}
               />
-              {uploading && (
+              {busy && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                   <Loader2 className="h-8 w-8 animate-spin text-white" />
                 </div>
               )}
             </div>
-            {!uploading && (
+            {!busy && (
               <Button
                 type="button"
                 aria-label="Remove image"
@@ -241,6 +240,17 @@ export const SingleImageUpload = forwardRef<SingleImageUploadRef, SingleImageUpl
                 <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              onClick={handleRotate}
+              disabled={busy}
+            >
+              {rotating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCw className="h-4 w-4" aria-hidden="true" />}
+              Rotate
+            </Button>
           </div>
         ) : (
           <button
