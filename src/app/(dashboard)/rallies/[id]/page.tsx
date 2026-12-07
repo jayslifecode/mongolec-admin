@@ -13,6 +13,7 @@ import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/
 import { rallyStatusConfig, type RallyStatus } from '@/features/rallies/types'
 import { ApplicationsTable } from '@/features/applications/components/applications-table'
 import { RallyRidersSection } from '@/features/rallies/components/rally-riders-section'
+import { formatRallyDate } from '@/features/rallies/lib/rally-dates'
 import type { Application } from '@/features/applications/types'
 
 interface GetRallyByIdData {
@@ -144,11 +145,11 @@ export default function RallyDetailPage() {
 
       <FormSection title="Schedule & Location">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <DetailField label="Start Date" icon={Calendar} value={rally.startDate ? formatDate(rally.startDate) : undefined} />
-          <DetailField label="End Date" icon={Calendar} value={rally.endDate ? formatDate(rally.endDate) : undefined} />
+          <DetailField label="Start Date" icon={Calendar} value={formatRallyDate(rally.startDate) || undefined} />
+          <DetailField label="End Date" icon={Calendar} value={formatRallyDate(rally.endDate) || undefined} />
           <DetailField label="Location" icon={MapPin} value={getDisplayName(rally.location) || undefined} />
           {rally.applicationDeadline && (
-            <DetailField label="Application Deadline" value={formatDate(rally.applicationDeadline)} />
+            <DetailField label="Application Deadline" value={formatRallyDate(rally.applicationDeadline)} />
           )}
         </div>
       </FormSection>

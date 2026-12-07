@@ -1,198 +1,171 @@
 "use client";
 
-import { useState, useRef, useImperativeHandle, forwardRef } from "react";
-import { useMutation } from "@apollo/client/react";
-import { Button } from "@/components/ui/button";
-import { CREATE_PRESIGNED_UPLOAD_URL } from "@/graphql/mutations/merch";
-import { toast } from "sonner";
-import { IMAGE_ACCEPT, imageFileError } from "@/lib/image-file";
-import { Loader2, X, ImageIcon, Plus } from "lucide-react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import Image from "next/image";
+import { toast } from "sonner";
+import { ChevronLeft, ChevronRight, Loader2, Plus, RotateCw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { usePresignedUpload } from "@/hooks/use-presigned-upload";
+import { entriesFromUrls, uploadGallery, type GalleryEntry } from "@/lib/gallery-entries";
+import { IMAGE_ACCEPT, imageFileError } from "@/lib/image-file";
+import { moveItem, removeAt, replaceAt } from "@/lib/list";
+import { readAsDataUrl, rotateImage } from "@/lib/rotate-image";
 import { cn } from "@/lib/utils";
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const DEFAULT_MAX_IMAGES = 24;
 
 interface MultiImageUploadProps {
   initialUrls?: string[];
   className?: string;
   maxImages?: number;
+  disabled?: boolean;
+  /** Told while a photo is being rotated, so the form can wait before saving. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export interface MultiImageUploadRef {
+  /** Uploads new and rotated photos, then returns every URL in the order shown. Throws if an upload fails. */
   uploadImages: () => Promise<string[]>;
 }
 
-interface ImageEntry {
-  id: string;
-  file: File | null;
-  preview: string;
-  uploaded: boolean;
-}
-
+/**
+ * A list of photos (a rally gallery): add several at once, put them in order, turn sideways ones
+ * and remove them. Nothing is uploaded until the form saves (`uploadImages`).
+ */
 export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUploadProps>(
-  ({ initialUrls = [], className, maxImages = 10 }, ref) => {
-    const [entries, setEntries] = useState<ImageEntry[]>(() =>
-      initialUrls.map((url, i) => ({
-        id: `initial-${i}`,
-        file: null,
-        preview: url,
-        uploaded: true,
-      }))
-    );
-    const [uploading, setUploading] = useState(false);
+  ({ initialUrls = [], className, maxImages = DEFAULT_MAX_IMAGES, disabled = false, onBusyChange }, ref) => {
+    const [entries, setEntries] = useState<GalleryEntry[]>(() => entriesFromUrls(initialUrls));
+    const [rotatingId, setRotatingId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const uploadFile = usePresignedUpload();
 
-    const [createPresignedUrl] = useMutation(CREATE_PRESIGNED_UPLOAD_URL);
-
-    useImperativeHandle(ref, () => ({
-      uploadImages: async () => {
-        const results: string[] = [];
-
-        for (const entry of entries) {
-          if (entry.uploaded) {
-            results.push(entry.preview);
-            continue;
-          }
-
-          if (!entry.file) continue;
-
-          const url = await uploadSingleFile(entry.file);
-          if (url) {
-            results.push(url);
-          }
-        }
-
-        return results;
-      },
-    }));
-
-    const uploadSingleFile = async (file: File): Promise<string | null> => {
-      try {
-        const { data } = await createPresignedUrl({
-          variables: { fileType: file.type },
-        });
-
-        if (!data) throw new Error("Failed to get presigned URL");
-
-        const { uploadUrl, fileUrl } = (data as any).createPresignedUploadUrl;
-
-        const response = await fetch(uploadUrl, {
-          method: "PUT",
-          body: file,
-          headers: { "Content-Type": file.type },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Upload failed with status: ${response.status}`);
-        }
-
-        return fileUrl;
-      } catch (error: unknown) {
-        if (error instanceof Error) {
-          toast.error(error.message || "Failed to upload image");
-        } else {
-          toast.error("An unknown error occurred during upload");
-        }
-        return null;
-      }
-    };
+    useImperativeHandle(
+      ref,
+      () => ({
+        uploadImages: async () => {
+          const result = await uploadGallery(entries, uploadFile);
+          setEntries(result.entries);
+          return result.urls;
+        },
+      }),
+      [entries, uploadFile]
+    );
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(e.target.files ?? []);
-      if (!files.length) return;
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      const room = maxImages - entries.length;
+      if (files.length > room) toast.error(`A gallery holds up to ${maxImages} photos; ${files.length - room} not added.`);
 
-      const remaining = maxImages - entries.length;
-      const filesToAdd = files.slice(0, remaining);
-
-      for (const file of filesToAdd) {
-        const typeError = imageFileError(file);
-        if (typeError) {
-          toast.error(`${file.name}: ${typeError}`);
+      const added: GalleryEntry[] = [];
+      for (const file of files.slice(0, Math.max(0, room))) {
+        const problem = imageFileError(file) ?? (file.size > MAX_FILE_BYTES ? "It is larger than 10MB." : null);
+        if (problem) {
+          toast.error(`${file.name}: ${problem}`);
           continue;
         }
-        if (file.size > 10 * 1024 * 1024) {
-          toast.error(`${file.name} exceeds the 10MB size limit`);
-          continue;
-        }
-
-        const preview = await readFileAsDataUrl(file);
-        const id = `new-${Date.now()}-${Math.random()}`;
-        setEntries((prev) => [
-          ...prev,
-          { id, file, preview, uploaded: false },
-        ]);
+        added.push({ id: `new-${crypto.randomUUID()}`, url: null, file, preview: await readAsDataUrl(file) });
       }
+      setEntries((prev) => [...prev, ...added]);
+    };
 
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+    const handleRotate = async (entry: GalleryEntry) => {
+      setRotatingId(entry.id);
+      onBusyChange?.(true);
+      try {
+        const file = await rotateImage(entry.preview, 1);
+        const preview = await readAsDataUrl(file);
+        setEntries((prev) => {
+          const index = prev.findIndex((e) => e.id === entry.id);
+          return index < 0 ? prev : replaceAt(prev, index, { id: entry.id, url: null, file, preview });
+        });
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? `Couldn't rotate the photo: ${error.message}` : "Couldn't rotate the photo");
+      } finally {
+        setRotatingId(null);
+        onBusyChange?.(false);
       }
     };
 
-    const readFileAsDataUrl = (file: File): Promise<string> =>
-      new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
-      });
-
-    const handleRemove = (id: string) => {
-      setEntries((prev) => prev.filter((e) => e.id !== id));
-    };
-
-    const canAddMore = entries.length < maxImages;
+    const move = (index: number, delta: number) => setEntries((prev) => moveItem(prev, index, delta));
+    const remove = (index: number) => setEntries((prev) => removeAt(prev, index));
+    const locked = disabled || rotatingId !== null;
+    const canAddMore = !disabled && entries.length < maxImages;
 
     return (
       <div className={cn("space-y-3", className)}>
-        {uploading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Uploading gallery images...
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-3">
-          {entries.map((entry) => (
-            <div key={entry.id} className="relative w-24 h-24 group flex-shrink-0">
-              <div className="relative w-full h-full overflow-hidden rounded-lg border bg-muted">
-                <Image
-                  src={entry.preview}
-                  alt="Gallery image"
-                  fill
-                  className="object-cover"
-                  unoptimized={entry.preview.startsWith("data:")}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => handleRemove(entry.id)}
-                className={cn(
-                  "absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full",
-                  "bg-destructive text-destructive-foreground shadow-md",
-                  "opacity-0 group-hover:opacity-100 transition-opacity",
-                  "flex items-center justify-center"
+        <ol className="flex flex-wrap gap-3" aria-label="Gallery photos">
+          {entries.map((entry, index) => {
+            const position = index + 1;
+            return (
+              <li key={entry.id} className="w-36 space-y-1.5">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border bg-muted">
+                  <Image
+                    src={entry.preview}
+                    alt={`Gallery photo ${position}`}
+                    fill
+                    sizes="144px"
+                    className="object-cover"
+                    unoptimized={entry.preview.startsWith("data:")}
+                  />
+                  <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 text-xs font-medium text-white">
+                    {position}
+                  </span>
+                  {entry.file && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 text-[10px] text-white">
+                      Not saved yet
+                    </span>
+                  )}
+                  {rotatingId === entry.id && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden="true" />
+                    </div>
+                  )}
+                </div>
+                {!disabled && (
+                  <div className="flex items-center justify-between gap-1">
+                    <Button type="button" variant="outline" size="icon" className="h-7 w-7" aria-label={`Move photo ${position} earlier`}
+                      onClick={() => move(index, -1)} disabled={locked || index === 0}>
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" className="h-7 w-7" aria-label={`Move photo ${position} later`}
+                      onClick={() => move(index, 1)} disabled={locked || index === entries.length - 1}>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" className="h-7 w-7" aria-label={`Rotate photo ${position}`}
+                      onClick={() => handleRotate(entry)} disabled={locked}>
+                      <RotateCw className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" className="h-7 w-7 text-destructive" aria-label={`Remove photo ${position}`}
+                      onClick={() => remove(index)} disabled={locked}>
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
                 )}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
+              </li>
+            );
+          })}
 
           {canAddMore && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className={cn(
-                "w-24 h-24 rounded-lg border-2 border-dashed flex-shrink-0",
-                "hover:border-primary hover:bg-muted/50 transition-colors",
-                "flex flex-col items-center justify-center gap-1",
-                "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                uploading && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              <Plus className="h-5 w-5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">Add photo</span>
-            </button>
+            <li className="w-36">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={locked}
+                className={cn(
+                  "flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed",
+                  "transition-colors hover:border-primary hover:bg-muted/50",
+                  "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                  locked && "cursor-not-allowed opacity-50"
+                )}
+              >
+                <Plus className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <span className="text-xs text-muted-foreground">Add photos</span>
+              </button>
+            </li>
           )}
-        </div>
+        </ol>
 
         <input
           ref={fileInputRef}
@@ -201,20 +174,13 @@ export const MultiImageUpload = forwardRef<MultiImageUploadRef, MultiImageUpload
           multiple
           onChange={handleFileChange}
           className="hidden"
-          disabled={uploading}
+          disabled={locked}
         />
 
-        {entries.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {entries.length} of {maxImages} images
-          </p>
-        )}
-
-        {entries.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            No gallery images. Click &quot;Add photo&quot; to upload.
-          </p>
-        )}
+        <p className="text-xs text-muted-foreground">
+          {entries.length === 0 ? "No gallery photos yet." : `${entries.length} of ${maxImages} photos.`} JPG, PNG or WebP, up to
+          10MB each. New photos upload when you save.
+        </p>
       </div>
     );
   }

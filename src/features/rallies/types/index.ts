@@ -13,6 +13,8 @@ export interface Rally {
   maxParticipants?: number
   currentParticipants?: number
   heroImage?: string
+  /** Gallery photo URLs, in order; the first two sit beside "Why this rally matters". */
+  gallery?: unknown
   heroVideo?: string | null
   /** Shown in the public home-page hero. Only one rally is featured at a time. */
   isFeatured?: boolean

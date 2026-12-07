@@ -33,6 +33,7 @@ import { StatusBadge } from '@/components/admin'
 import { QueryError } from './query-error'
 import type { Rally } from '../types'
 import { rallyStatusConfig } from '../types'
+import { formatRallyDate } from '../lib/rally-dates'
 import { CHANGE_RALLY_STATUS, TOGGLE_RALLY_RECRUITING, DELETE_RALLY } from '@/graphql/mutations/rallies'
 
 function getDisplayName(field: string | { en: string; mn: string } | undefined): string {
@@ -41,13 +42,6 @@ function getDisplayName(field: string | { en: string; mn: string } | undefined):
   return field.en || field.mn || ''
 }
 
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 function ActionsCell({
   rally,
@@ -113,7 +107,7 @@ function buildColumns(
       cell: ({ row }) => {
         const rally = row.original
         const title = getDisplayName(rally.title)
-        const dateRange = `${formatDate(rally.startDate)} – ${formatDate(rally.endDate)}`
+        const dateRange = `${formatRallyDate(rally.startDate)} – ${formatRallyDate(rally.endDate)}`
         return (
           <div className="flex items-center gap-3">
             {rally.heroImage ? (

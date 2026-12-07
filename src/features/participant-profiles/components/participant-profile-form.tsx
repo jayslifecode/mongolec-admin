@@ -124,6 +124,7 @@ export function ParticipantProfileForm({
     },
   )
 
+  const [isPhotoBusy, setIsPhotoBusy] = useState(false)
   const loading = createLoading || updateLoading
 
   const handleChange = (
@@ -299,6 +300,7 @@ export function ParticipantProfileForm({
             initialUrl={formData.photo || undefined}
             autoUpload
             onUpload={(url) => handleChange('photo', url)}
+            onUploadingChange={setIsPhotoBusy}
           />
         </div>
         <FormField
@@ -442,7 +444,7 @@ export function ParticipantProfileForm({
 
       <div className="sticky bottom-0 z-10 border-t border-border bg-background">
         <div className="flex items-center gap-3 py-4">
-          <Button type="submit" disabled={loading} className="min-w-[160px]">
+          <Button type="submit" disabled={loading || isPhotoBusy} className="min-w-[160px]">
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             {mode === 'create' ? 'Add rider' : 'Save changes'}
           </Button>

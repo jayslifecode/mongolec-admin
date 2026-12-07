@@ -14,6 +14,7 @@ export const RALLY_FIELDS = gql`
     maxParticipants
     currentParticipants
     heroImage
+    gallery
     heroVideo
     photoCredit
     acceptanceTerms

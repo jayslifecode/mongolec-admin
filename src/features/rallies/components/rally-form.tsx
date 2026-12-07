@@ -20,6 +20,7 @@ import {
   SingleImageUploadRef,
 } from "@/components/single-image-upload";
 import { FormField, FormSection } from "@/components/admin";
+import { MultiImageUpload, type MultiImageUploadRef } from "@/components/multi-image-upload";
 import { RallyVideoUpload } from "./rally-video-upload";
 import { Loader2, Save } from "lucide-react";
 import {
@@ -29,6 +30,7 @@ import {
 import { toast } from "sonner";
 import { EMPTY_TERMS_FORM, termsFromForm, termsToForm } from "@/features/rallies/lib/acceptance-terms";
 import { generateSlug, validateRallyForm, type RallyFormValues } from "../lib/rally-schema";
+import { parseGallery } from "../lib/rally-gallery";
 import type { Rally } from "../types";
 
 type FieldKey = keyof RallyFormValues;
@@ -67,12 +69,16 @@ export function RallyForm({
   const [updateRally, { loading: isUpdating }] = useMutation(UPDATE_RALLY);
   const [isUploading, setIsUploading] = useState(false);
   const [isVideoUploading, setIsVideoUploading] = useState(false);
-  const isSubmitting = isCreating || isUpdating || isUploading || isVideoUploading;
+  const [isGalleryBusy, setIsGalleryBusy] = useState(false);
+  const [isHeroBusy, setIsHeroBusy] = useState(false);
+  const isSubmitting = isCreating || isUpdating || isUploading || isVideoUploading || isGalleryBusy || isHeroBusy;
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [isSlugEdited, setIsSlugEdited] = useState(mode !== "create");
   const isReadOnly = mode === "view";
 
   const heroImageRef = useRef<SingleImageUploadRef>(null);
+  const galleryRef = useRef<MultiImageUploadRef>(null);
+  const savedGallery = parseGallery(initialData?.gallery);
 
   const normalizeLangField = (field: string | { en: string; mn: string } | undefined) => {
     if (!field) return { en: "", mn: "" };
@@ -202,6 +208,19 @@ export function RallyForm({
         }
       }
 
+      let gallery: string[] = savedGallery;
+      if (galleryRef.current) {
+        setIsUploading(true);
+        try {
+          gallery = await galleryRef.current.uploadImages();
+        } catch (error: unknown) {
+          toast.error(`Gallery photos were not saved: ${error instanceof Error ? error.message : "upload failed"}`);
+          return;
+        } finally {
+          setIsUploading(false);
+        }
+      }
+
       const baseInput = {
         title: formData.title,
         description: formData.description,
@@ -212,6 +231,7 @@ export function RallyForm({
         duration: Number(formData.duration) || 0,
         maxParticipants: formData.maxParticipants.trim() ? Number(formData.maxParticipants) : null,
         heroImage: heroImageUrl,
+        gallery: gallery.length > 0 ? gallery : null,
         heroVideo: formData.heroVideo.trim() || null,
         isFeatured: formData.isFeatured,
         photoCredit: formData.photoCredit.trim() || null,
@@ -443,10 +463,33 @@ export function RallyForm({
           <SingleImageUpload
             ref={heroImageRef}
             onFileSelect={setHeroImageFile}
+            onUploadingChange={setIsHeroBusy}
             initialUrl={initialData?.heroImage}
           />
         ) : (
           <div className="text-sm text-muted-foreground">No image</div>
+        )}
+      </FormSection>
+
+      <FormSection
+        title="Gallery photos"
+        description='The first two photos sit beside "Why this rally matters" on the rally page; all of them show in the photo gallery below it.'
+      >
+        {isReadOnly ? (
+          savedGallery.length > 0 ? (
+            <div className="flex flex-wrap gap-3">
+              {savedGallery.map((url, index) => (
+                <div key={url} className="relative aspect-[4/3] w-36 overflow-hidden rounded-lg border bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`Gallery photo ${index + 1}`} className="h-full w-full object-cover" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">No gallery photos</div>
+          )
+        ) : (
+          <MultiImageUpload ref={galleryRef} initialUrls={savedGallery} onBusyChange={setIsGalleryBusy} />
         )}
       </FormSection>
 
