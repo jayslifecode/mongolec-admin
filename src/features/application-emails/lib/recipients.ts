@@ -1,4 +1,5 @@
-const EMAIL_ADDRESS = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/
+/** user@domain.tld with a letters-only top-level domain of 2+ characters (same rule as the backend). */
+const EMAIL_ADDRESS = /^[^\s@,;<>]+@[^\s@,;<>]+\.[A-Za-z]{2,}$/
 
 export function isEmailAddress(value: string): boolean {
   return EMAIL_ADDRESS.test(value)

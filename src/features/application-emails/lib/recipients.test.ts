@@ -10,7 +10,7 @@ describe('parseRecipients', () => {
   })
 
   it('lists what is not an email address', () => {
-    expect(parseRecipients('bat@example.com, sara, @x.com').invalid).toEqual(['sara', '@x.com'])
+    expect(parseRecipients('bat@example.com, sara, @x.com, a@b.c').invalid).toEqual(['sara', '@x.com', 'a@b.c'])
   })
 
   it('is empty for blank input', () => {
