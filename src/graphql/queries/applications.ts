@@ -109,6 +109,7 @@ export const GET_APPLICATION = gql`
       travelExperience
       futureLocations
       howHeard
+      source
       depositPaid
       depositAmount
       fullyPaid

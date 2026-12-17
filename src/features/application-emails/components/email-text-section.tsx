@@ -41,6 +41,11 @@ export function EmailTextSection({ emailKey, title, description, value, onChange
       </div>
       <TextField id={id('subject')} label="Subject" value={value.subject} onChange={(v) => set('subject', v)} />
       <TextField id={id('heading')} label="Heading" value={value.heading} onChange={(v) => set('heading', v)} />
+      <p className="text-muted-foreground text-xs">
+        Links: paste the web address (https://…) and it becomes a link, or write{' '}
+        <code className="bg-muted rounded px-1">[Payment page](https://…)</code> to show the words instead. Works in the
+        paragraphs and the sign-off.
+      </p>
       <StringListEditor
         idPrefix={id('paragraph')}
         label="Paragraphs"
