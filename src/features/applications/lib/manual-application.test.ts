@@ -61,3 +61,9 @@ test('handEnteredNote explains an application added by hand, and nothing else', 
   expect(handEnteredNote('website')).toBeNull()
   expect(handEnteredNote(null)).toBeNull()
 })
+
+test('rallyChoices keeps a rally on the day it starts', () => {
+  const rallies = [{ id: 'ro27', title: 'Romania 2027', startDate: '2027-07-17T00:00:00.000Z' }]
+  expect(rallyChoices(rallies, new Date('2027-07-17T15:00:00Z'))).toEqual([{ id: 'ro27', label: 'Romania 2027' }])
+  expect(rallyChoices(rallies, new Date('2027-07-18T00:30:00Z'))).toEqual([])
+})

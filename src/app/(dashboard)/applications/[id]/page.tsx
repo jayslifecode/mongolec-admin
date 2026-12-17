@@ -314,7 +314,7 @@ export default function ApplicationDetailPage() {
           {/* Emergency Contact */}
           <FormSection title="Emergency Contact">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <DetailField label="Name" value={`${application.emergencyContactFirstName} ${application.emergencyContactLastName}`} />
+              <DetailField label="Name" value={`${application.emergencyContactFirstName} ${application.emergencyContactLastName}`.trim()} />
               <DetailField label="Relationship" value={application.emergencyContactRelationship} />
               <DetailField label="Phone" value={application.emergencyContactPhone} icon={Phone} />
               <DetailField label="Email" value={application.emergencyContactEmail} icon={Mail} />

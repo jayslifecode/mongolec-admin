@@ -67,10 +67,14 @@ const titleOf = (title: RallyLike['title']): string =>
 const startTime = (rally: RallyLike): number =>
   rally.startDate ? new Date(rally.startDate).getTime() : Number.POSITIVE_INFINITY
 
-/** Rallies that have not started yet (or have no date), soonest first. */
+/** Rally dates are UTC calendar days, so "today" starts at UTC midnight. */
+const startOfUtcDay = (date: Date): number => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+
+/** Rallies that have not started yet, or start today (or have no date), soonest first. */
 export function rallyChoices(rallies: readonly RallyLike[], now: Date = new Date()): RallyChoice[] {
+  const today = startOfUtcDay(now)
   return rallies
-    .filter((rally) => startTime(rally) >= now.getTime())
+    .filter((rally) => startTime(rally) >= today)
     .sort((a, b) => startTime(a) - startTime(b))
     .map((rally) => ({ id: rally.id, label: titleOf(rally.title) || rally.id }))
 }
