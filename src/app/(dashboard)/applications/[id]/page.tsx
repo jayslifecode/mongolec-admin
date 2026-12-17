@@ -28,6 +28,7 @@ import { PageHeader, FormSection, DetailField, StatusBadge } from '@/components/
 import { AcceptancePanel, type AcceptanceDetail } from '@/features/applications/components/acceptance-panel'
 import { formatRallyDate } from '@/features/rallies/lib/rally-dates'
 import { SendToTeamButton } from '@/features/applications/components/send-to-team-button'
+import { handEnteredNote } from '@/features/applications/lib/manual-application'
 
 interface ApplicationDetail {
   id: string
@@ -70,6 +71,7 @@ interface ApplicationDetail {
   travelExperience?: unknown
   futureLocations?: unknown
   howHeard?: string | null
+  source?: string | null
   depositPaid: boolean
   depositAmount?: number
   fullyPaid: boolean
@@ -153,6 +155,7 @@ export default function ApplicationDetailPage() {
   const travelExperience = formatResponse(application.travelExperience)
   const futureLocations = formatResponse(application.futureLocations)
   const howHeard = howHeardLabel(application.howHeard)
+  const addedByHandNote = handEnteredNote(application.source)
   const hasResponses = Boolean(motivation || travelExperience || futureLocations || socialMediaLinks || howHeard)
 
   return (
@@ -214,6 +217,7 @@ export default function ApplicationDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           {/* Personal Information */}
           <FormSection title="Personal Information">
+            {addedByHandNote && <p className="text-muted-foreground mb-3 text-xs">{addedByHandNote}</p>}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DetailField label="Full Name" value={`${application.firstName} ${application.lastName}`} icon={User} />
               <DetailField label="Email" value={application.email} icon={Mail} />

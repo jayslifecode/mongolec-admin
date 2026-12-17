@@ -55,6 +55,12 @@ describe('ApplicationEmailsEditor', () => {
     expect(screen.getByText('No addresses yet, so alerts go to info@mongolec.org.')).toBeTruthy()
   })
 
+  test('explains how to put a link in an email', () => {
+    renderEditor()
+    expect(screen.getAllByText(/paste the web address/)).toHaveLength(2)
+    expect(screen.getAllByText('[Payment page](https://…)')).toHaveLength(2)
+  })
+
   test('saves the alert addresses cleaned up', async () => {
     const saved = { ...SETTINGS, alertRecipients: ['manager@example.com'] }
     renderEditor([

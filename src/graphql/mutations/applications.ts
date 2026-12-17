@@ -101,3 +101,16 @@ export const RESEND_ACCEPTANCE_INVITE = gql`
     resendAcceptanceInvite(applicationId: $applicationId)
   }
 `
+
+/** Former riders who join without the form (2026-12-17); `approve` also emails the acceptance letter link. */
+export const ADD_APPLICATION_MANUALLY = gql`
+  mutation AddApplicationManually($data: ManualApplicationInput!) {
+    addApplicationManually(data: $data) {
+      acceptanceEmailSent
+      application {
+        id
+        status
+      }
+    }
+  }
+`

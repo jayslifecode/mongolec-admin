@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FileText, Search } from 'lucide-react'
 import { ApplicationsTable } from '@/features/applications/components/applications-table'
+import { AddApplicationButton } from '@/features/applications/components/add-application-button'
+import { rallyChoices } from '@/features/applications/lib/manual-application'
 import { GET_APPLICATIONS, GET_APPLICATION_STATS } from '@/graphql/queries/applications'
 import {
   Select,
@@ -69,7 +71,7 @@ export default function ApplicationsPage() {
 
   const activeFilter = STATUS_TABS.find(t => t.value === activeTab)?.filter
 
-  const { data: statsData, loading: statsLoading } = useQuery<GetApplicationStatsData>(
+  const { data: statsData, loading: statsLoading, refetch: refetchStats } = useQuery<GetApplicationStatsData>(
     GET_APPLICATION_STATS,
     { fetchPolicy: 'cache-and-network' }
   )
@@ -85,7 +87,8 @@ export default function ApplicationsPage() {
 
   const applications = data?.getApplications?.applications ?? []
   const s = statsData?.getApplicationStats
-  const rallies = ralliesData?.getRallies?.rallies ?? []
+  const rallies = useMemo(() => ralliesData?.getRallies?.rallies ?? [], [ralliesData])
+  const openRallies = useMemo(() => rallyChoices(rallies), [rallies])
 
   const filteredApplications = applications.filter((app: any) => {
     if (!searchQuery) return true
@@ -111,6 +114,16 @@ export default function ApplicationsPage() {
       <PageHeader
         title="Applications"
         description="Review and manage rally applications"
+        actions={
+          <AddApplicationButton
+            rallies={openRallies}
+            defaultRallyId={rallyFilter}
+            onAdded={() => {
+              refetch()
+              refetchStats()
+            }}
+          />
+        }
       />
 
       <StatBar stats={stats} loading={statsLoading} />
