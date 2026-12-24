@@ -29,6 +29,7 @@ import {
 } from "@/graphql/mutations/rallies";
 import { toast } from "sonner";
 import { EMPTY_TERMS_FORM, termsFromForm, termsToForm } from "@/features/rallies/lib/acceptance-terms";
+import { EMPTY_COST_FORM, costFromForm, costToForm, type RallyCostForm } from "../lib/rally-cost";
 import { generateSlug, validateRallyForm, type RallyFormValues } from "../lib/rally-schema";
 import { parseGallery } from "../lib/rally-gallery";
 
@@ -40,12 +41,13 @@ type FieldKey = keyof RallyFormValues;
 /** Order fields appear on the page, so the first invalid one gets focus. */
 const FIELD_ORDER: FieldKey[] = [
   "titleEn", "slug", "duration", "startDate", "endDate", "applicationDeadline", "maxParticipants",
-  "heroVideo", "photoCredit", "minimumContribution", "deposit", "nonRefundable", "currency", "finalPaymentDue",
+  "costAmount", "costCurrency", "heroVideo", "photoCredit", "minimumContribution", "deposit", "nonRefundable", "currency", "finalPaymentDue",
 ];
 
 const FIELD_DOM_ID: Record<FieldKey, string> = {
   titleEn: "title-en", slug: "slug", duration: "duration", startDate: "startDate", endDate: "endDate",
-  applicationDeadline: "applicationDeadline", maxParticipants: "maxParticipants", heroVideo: "heroVideo", isFeatured: "isFeatured",
+  applicationDeadline: "applicationDeadline", maxParticipants: "maxParticipants",
+  costAmount: "cost-amount", costCurrency: "cost-currency", heroVideo: "heroVideo", isFeatured: "isFeatured",
   photoCredit: "photoCredit", minimumContribution: "terms-minimumContribution", deposit: "terms-deposit",
   nonRefundable: "terms-nonRefundable", currency: "terms-currency", finalPaymentDue: "terms-finalPaymentDue",
 };
@@ -100,6 +102,7 @@ export function RallyForm({
         endDate: initialData.endDate ? initialData.endDate.split('T')[0] : "",
         duration: String(initialData.duration ?? 0),
         maxParticipants: initialData.maxParticipants ? String(initialData.maxParticipants) : "",
+        cost: costToForm(initialData.cost),
         heroImage: initialData.heroImage || "",
         heroVideo: initialData.heroVideo || "",
         isFeatured: initialData.isFeatured ?? false,
@@ -121,6 +124,7 @@ export function RallyForm({
       endDate: "",
       duration: "",
       maxParticipants: "",
+      cost: EMPTY_COST_FORM,
       heroImage: "",
       heroVideo: "",
       isFeatured: false,
@@ -148,6 +152,11 @@ export function RallyForm({
     clearError(key as FieldKey);
   };
 
+  const setCost = (key: keyof RallyCostForm, value: string) => {
+    setFormData((prev) => ({ ...prev, cost: { ...prev.cost, [key]: value } }));
+    clearError(key === "amount" ? "costAmount" : "costCurrency");
+  };
+
   const handleTitleChange = (value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -173,6 +182,8 @@ export function RallyForm({
     applicationDeadline: formData.applicationDeadline,
     duration: formData.duration,
     maxParticipants: formData.maxParticipants,
+    costAmount: formData.cost.amount,
+    costCurrency: formData.cost.currency,
     photoCredit: formData.photoCredit,
     heroVideo: formData.heroVideo.trim(),
     isFeatured: formData.isFeatured,
@@ -232,6 +243,7 @@ export function RallyForm({
         endDate: formData.endDate ? new Date(formData.endDate).toISOString() : null,
         duration: Number(formData.duration) || 0,
         maxParticipants: formData.maxParticipants.trim() ? Number(formData.maxParticipants) : null,
+        cost: costFromForm(formData.cost),
         heroImage: heroImageUrl,
         gallery: gallery.length > 0 ? gallery : null,
         heroVideo: formData.heroVideo.trim() || null,
@@ -440,6 +452,35 @@ export function RallyForm({
             />
           )}
         </FormField>
+      </FormSection>
+
+      <FormSection title="Cost" description='Shown on the rally page as "Cost". Leave empty to hide it.'>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField id="cost-amount" label="Cost" error={errors.costAmount}>
+            {(c) => (
+              <Input
+                {...c}
+                inputMode="decimal"
+                value={formData.cost.amount}
+                onChange={(e) => setCost("amount", e.target.value)}
+                placeholder="11000"
+                disabled={isReadOnly}
+              />
+            )}
+          </FormField>
+          <FormField id="cost-currency" label="Currency" error={errors.costCurrency}>
+            {(c) => (
+              <Input
+                {...c}
+                maxLength={3}
+                value={formData.cost.currency}
+                onChange={(e) => setCost("currency", e.target.value)}
+                placeholder="USD"
+                disabled={isReadOnly}
+              />
+            )}
+          </FormField>
+        </div>
       </FormSection>
 
       <FormSection
