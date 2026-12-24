@@ -12,6 +12,8 @@ export interface Rally {
   targetAudience?: string | { en: string; mn: string }
   maxParticipants?: number
   currentParticipants?: number
+  /** {"amount": 11000, "currency": "USD"}, shown on the rally page as "Cost". */
+  cost?: unknown
   heroImage?: string
   /** Gallery photo URLs, in order; the first two sit beside "Why this rally matters". */
   gallery?: unknown

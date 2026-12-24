@@ -9,6 +9,8 @@ const valid: RallyFormValues = {
   applicationDeadline: '2027-05-01',
   duration: '20',
   maxParticipants: '40',
+  costAmount: '11000',
+  costCurrency: 'USD',
   photoCredit: 'Someone',
   heroVideo: '',
   isFeatured: false,
@@ -95,6 +97,14 @@ describe('validateRallyForm', () => {
   it('requires a 3-letter currency', () => {
     expect(errorsFor({ currency: 'US' }).currency).toBeTruthy()
     expect(errorsFor({ currency: 'EUR' }).currency).toBeUndefined()
+  })
+
+  it('checks the rally cost shown on the rally page (feedback 2026-12-23)', () => {
+    expect(errorsFor({ costAmount: 'abc' }).costAmount).toBe('Cost must be a number')
+    expect(errorsFor({ costAmount: '-5' }).costAmount).toBe('Cost cannot be negative')
+    expect(errorsFor({ costAmount: '12,500' }).costAmount).toBeUndefined()
+    expect(errorsFor({ costAmount: '' }).costAmount).toBeUndefined()
+    expect(errorsFor({ costCurrency: 'US' }).costCurrency).toBe('Use a 3-letter code such as USD')
   })
 })
 

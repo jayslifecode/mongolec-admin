@@ -13,6 +13,7 @@ export const RALLY_FIELDS = gql`
     targetAudience
     maxParticipants
     currentParticipants
+    cost
     heroImage
     gallery
     heroVideo

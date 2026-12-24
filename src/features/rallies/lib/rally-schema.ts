@@ -10,6 +10,9 @@ export type RallyFormValues = {
   applicationDeadline: string
   duration: string
   maxParticipants: string
+  /** Rally cost shown on the rally page (feedback 2026-12-23). */
+  costAmount: string
+  costCurrency: string
   photoCredit: string
   heroVideo: string
   isFeatured: boolean
@@ -56,6 +59,11 @@ const optionalAmount = (label: string) =>
     else if (amount < 0) ctx.addIssue({ code: 'custom', message: `${label} cannot be negative` })
   })
 
+const currencyCode = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || /^[A-Za-z]{3}$/.test(v), 'Use a 3-letter code such as USD')
+
 const rallyFormSchema = z
   .object({
     titleEn: z.string().trim().min(1, 'Enter the English title'),
@@ -72,10 +80,12 @@ const rallyFormSchema = z
       const n = Number(v)
       return Number.isInteger(n) && n >= 1
     }, 'Enter at least 1, or leave empty for unlimited'),
+    costAmount: optionalAmount('Cost'),
+    costCurrency: currencyCode,
     photoCredit: z.string().max(PHOTO_CREDIT_MAX, `Keep the photo credit under ${PHOTO_CREDIT_MAX} characters`),
     heroVideo: optionalUrl,
     isFeatured: z.boolean(),
-    currency: z.string().trim().refine((v) => v === '' || /^[A-Za-z]{3}$/.test(v), 'Use a 3-letter code such as USD'),
+    currency: currencyCode,
     minimumContribution: optionalAmount('Minimum contribution'),
     deposit: optionalAmount('Deposit'),
     nonRefundable: optionalAmount('Non-refundable part'),
