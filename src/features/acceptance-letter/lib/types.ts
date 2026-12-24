@@ -20,7 +20,8 @@ export interface AcceptanceLetterTemplate {
   letter: { title: string; paragraphs: string[]; signOff: string }
   commitment: { intro: string; items: string[]; payment: string[]; agreement: string }
   liability: { documentUrl: string; agreementBefore: string; linkText: string; agreementAfter: string }
-  photoBio: { intro: string }
+  /** `required`: riders must add a photo and bio (off = optional). */
+  photoBio: { intro: string; required: boolean }
   details: {
     shippingAddress: { enabled: boolean; label: string }
     tshirtSize: { enabled: boolean; label: string; options: string[] }
