@@ -12,7 +12,7 @@ export const SAMPLE_TEMPLATE: AcceptanceLetterTemplate = {
     linkText: 'agreement',
     agreementAfter: '.',
   },
-  photoBio: { intro: 'Photo' },
+  photoBio: { intro: 'Photo', required: false },
   details: {
     shippingAddress: { enabled: true, label: 'Address' },
     tshirtSize: { enabled: true, label: 'T-shirt', options: ['S', 'M'] },
@@ -130,10 +130,10 @@ describe('validateTemplate', () => {
   })
 
   it('flags nested [[ ]] and more than one || inside [[ ]]', () => {
-    const nested = edit((t) => ({ ...t, photoBio: { intro: 'a [[b [[c]] d]]' } }))
+    const nested = edit((t) => ({ ...t, photoBio: { ...t.photoBio, intro: 'a [[b [[c]] d]]' } }))
     expect(nested[0]).toMatch(/cannot be nested/)
-    const many = edit((t) => ({ ...t, photoBio: { intro: '[[A||B||C]]' } }))
+    const many = edit((t) => ({ ...t, photoBio: { ...t.photoBio, intro: '[[A||B||C]]' } }))
     expect(many[0]).toMatch(/only one \|\|/)
-    expect(edit((t) => ({ ...t, photoBio: { intro: '[[A||B]] and [[{x}]]' } }))).toEqual([])
+    expect(edit((t) => ({ ...t, photoBio: { ...t.photoBio, intro: '[[A||B]] and [[{x}]]' } }))).toEqual([])
   })
 })

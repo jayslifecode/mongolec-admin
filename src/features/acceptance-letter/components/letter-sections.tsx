@@ -3,7 +3,7 @@
 import { FormSection } from '@/components/admin'
 import type { AcceptanceLetterTemplate } from '../lib/types'
 import { LIMITS } from '../lib/validate-template'
-import { StringListEditor, TextField } from './fields'
+import { StringListEditor, TextField, ToggleField } from './fields'
 
 interface SectionProps<K extends keyof AcceptanceLetterTemplate> {
   value: AcceptanceLetterTemplate[K]
@@ -92,6 +92,13 @@ export function PhotoBioSection({ value, onChange }: SectionProps<'photoBio'>) {
   return (
     <FormSection title="Step 3: Photo and bio">
       <TextField id="photobio-intro" label="Introduction" value={value.intro} multiline onChange={(intro) => onChange({ ...value, intro })} />
+      <ToggleField
+        id="photobio-required"
+        label="Riders must add a photo and bio"
+        description="Off: riders can skip them, and the form marks both as optional."
+        checked={value.required}
+        onChange={(required) => onChange({ ...value, required })}
+      />
     </FormSection>
   )
 }

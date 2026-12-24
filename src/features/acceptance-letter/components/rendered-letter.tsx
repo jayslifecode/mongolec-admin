@@ -59,6 +59,19 @@ export function RenderedLetter({ letter }: { letter: RenderedAcceptanceLetter })
 
       <Step number={3} title="Photo & Bio">
         <Text>{letter.photoBio.intro}</Text>
+        <ul className="space-y-2">
+          {letter.photoBio.required ? (
+            <>
+              <Field label="Your photo" required />
+              <Field label="Your bio" required />
+            </>
+          ) : (
+            <>
+              <Field label="Your photo (optional)" />
+              <Field label="Your bio (optional)" />
+            </>
+          )}
+        </ul>
       </Step>
 
       <Step number={4} title="Details">
